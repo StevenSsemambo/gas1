@@ -1,0 +1,35 @@
+{
+  "name": "GasGuard - Smart LPG Monitor",
+  "short_name": "GasGuard",
+  "description": "Real-time LPG gas level monitoring and leak detection system",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0a0f1e",
+  "theme_color": "#0a0f1e",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%230a0f1e'/><circle cx='96' cy='85' r='45' fill='none' stroke='%2300d4ff' stroke-width='6'/><path d='M96 55 L96 85 L116 100' stroke='%23ff6b35' stroke-width='5' stroke-linecap='round' fill='none'/><circle cx='96' cy='85' r='6' fill='%2300d4ff'/><rect x='76' y='130' width='40' height='12' rx='6' fill='%2300d4ff'/></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='80' fill='%230a0f1e'/><circle cx='256' cy='220' r='120' fill='none' stroke='%2300d4ff' stroke-width='14'/><path d='M256 145 L256 220 L306 265' stroke='%23ff6b35' stroke-width='13' stroke-linecap='round' fill='none'/><circle cx='256' cy='220' r='16' fill='%2300d4ff'/><rect x='196' y='345' width='120' height='30' rx='15' fill='%2300d4ff'/></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml"
+    }
+  ],
+  "categories": ["utilities", "health"],
+  "shortcuts": [
+    {
+      "name": "Gas Levels",
+      "url": "/?tab=monitor",
+      "description": "Check current gas levels"
+    },
+    {
+      "name": "Analytics",
+      "url": "/?tab=analytics",
+      "description": "View usage analytics"
+    }
+  ]
+}

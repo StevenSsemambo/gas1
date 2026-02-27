@@ -1,0 +1,2593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="theme-color" content="#0a0f1e"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="GasGuard"/>
+<meta name="description" content="Real-time LPG gas level monitoring and leak detection"/>
+<title>GasGuard — Smart LPG Monitor</title>
+<link rel="manifest" href="manifest.json"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0a0f1e;
+    --bg2: #0d1526;
+    --bg3: #111c35;
+    --surface: #162040;
+    --surface2: #1d2d55;
+    --border: #1f3060;
+    --cyan: #00d4ff;
+    --cyan2: #00a8cc;
+    --orange: #ff6b35;
+    --orange2: #e55a28;
+    --green: #00e5a0;
+    --yellow: #ffd666;
+    --red: #ff3860;
+    --text: #e8f0ff;
+    --text2: #8899bb;
+    --text3: #4a5878;
+    --font-display: 'Syne', sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --safe: #00e5a0;
+    --warn: #ffd666;
+    --danger: #ff6b35;
+    --critical: #ff3860;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: 
+      radial-gradient(ellipse at 20% 20%, rgba(0,212,255,0.04) 0%, transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(255,107,53,0.04) 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── HEADER ─────────────────────────────────────────── */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    background: rgba(10,15,30,0.9);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px 12px;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    background: linear-gradient(135deg, var(--cyan), var(--orange));
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+  }
+
+  .logo-text {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    background: linear-gradient(90deg, var(--cyan), #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .header-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .conn-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-family: var(--font-mono);
+    font-weight: 500;
+    border: 1px solid;
+    transition: all 0.3s;
+    cursor: pointer;
+  }
+
+  .conn-badge.connected {
+    background: rgba(0,229,160,0.1);
+    border-color: rgba(0,229,160,0.3);
+    color: var(--green);
+  }
+
+  .conn-badge.disconnected {
+    background: rgba(255,56,96,0.1);
+    border-color: rgba(255,56,96,0.3);
+    color: var(--red);
+  }
+
+  .conn-badge.connecting {
+    background: rgba(255,214,102,0.1);
+    border-color: rgba(255,214,102,0.3);
+    color: var(--yellow);
+  }
+
+  .conn-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .conn-badge.connected .conn-dot {
+    animation: pulse-dot 2s infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.5; transform:scale(0.8); }
+  }
+
+  .notif-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--text2);
+    font-size: 16px;
+    position: relative;
+    transition: all 0.2s;
+  }
+
+  .notif-btn:hover { background: var(--surface2); color: var(--text); }
+  .notif-btn .badge {
+    position: absolute;
+    top: -4px; right: -4px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--red);
+    font-size: 9px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-family: var(--font-mono);
+    display: none;
+  }
+  .notif-btn .badge.show { display: flex; }
+
+  /* ─── ALERT BANNER ────────────────────────────────────── */
+  .alert-banner {
+    display: none;
+    margin: 0;
+    padding: 12px 20px;
+    border-bottom: 1px solid;
+    animation: slideDown 0.3s ease;
+  }
+
+  @keyframes slideDown {
+    from { transform: translateY(-10px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+
+  .alert-banner.show { display: block; }
+
+  .alert-banner.warn { background: rgba(255,214,102,0.08); border-color: rgba(255,214,102,0.2); }
+  .alert-banner.danger { background: rgba(255,107,53,0.1); border-color: rgba(255,107,53,0.3); }
+  .alert-banner.critical {
+    background: rgba(255,56,96,0.12);
+    border-color: rgba(255,56,96,0.4);
+    animation: slideDown 0.3s ease, flash 1s infinite 0.3s;
+  }
+
+  @keyframes flash {
+    0%,100% { background: rgba(255,56,96,0.12); }
+    50% { background: rgba(255,56,96,0.22); }
+  }
+
+  .alert-banner-inner {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .alert-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .alert-content { flex: 1; }
+
+  .alert-title {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    margin-bottom: 2px;
+  }
+
+  .alert-banner.warn .alert-title { color: var(--yellow); }
+  .alert-banner.danger .alert-title { color: var(--orange); }
+  .alert-banner.critical .alert-title { color: var(--red); }
+
+  .alert-msg { font-size: 13px; color: var(--text2); line-height: 1.5; }
+
+  .alert-close {
+    background: none;
+    border: none;
+    color: var(--text3);
+    cursor: pointer;
+    font-size: 18px;
+    padding: 2px;
+    flex-shrink: 0;
+  }
+
+  /* ─── TABS ────────────────────────────────────────────── */
+  .tabs {
+    display: flex;
+    padding: 0 20px;
+    gap: 4px;
+    background: rgba(10,15,30,0.9);
+    backdrop-filter: blur(20px);
+    position: sticky;
+    top: 75px;
+    z-index: 99;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tabs::-webkit-scrollbar { display: none; }
+
+  .tab {
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text3);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+    white-space: nowrap;
+    background: none;
+    border-top: none;
+    border-left: none;
+    border-right: none;
+    font-family: var(--font-display);
+  }
+
+  .tab:hover { color: var(--text2); }
+  .tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+
+  /* ─── MAIN CONTENT ────────────────────────────────────── */
+  .main {
+    padding: 20px;
+    max-width: 500px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity:0; transform:translateY(8px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  /* ─── CARDS ───────────────────────────────────────────── */
+  .card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px;
+    margin-bottom: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent);
+  }
+
+  .card-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 14px;
+    font-family: var(--font-mono);
+  }
+
+  /* ─── GAS GAUGE ───────────────────────────────────────── */
+  .gauge-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 0 6px;
+  }
+
+  .gauge-svg-wrap {
+    position: relative;
+    width: 220px;
+    height: 130px;
+  }
+
+  .gauge-svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .gauge-center {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -20%);
+    text-align: center;
+  }
+
+  .gauge-val {
+    font-size: 42px;
+    font-weight: 800;
+    font-family: var(--font-display);
+    line-height: 1;
+    transition: color 0.5s;
+  }
+
+  .gauge-unit {
+    font-size: 12px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+  }
+
+  .gauge-label {
+    font-size: 13px;
+    color: var(--text2);
+    margin-top: 8px;
+    font-weight: 600;
+  }
+
+  .gauge-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    margin-top: 10px;
+    transition: all 0.4s;
+  }
+
+  .gauge-status.full { background: rgba(0,229,160,0.1); border: 1px solid rgba(0,229,160,0.25); color: var(--green); }
+  .gauge-status.good { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.25); color: var(--cyan); }
+  .gauge-status.low { background: rgba(255,214,102,0.1); border: 1px solid rgba(255,214,102,0.25); color: var(--yellow); }
+  .gauge-status.critical { background: rgba(255,56,96,0.1); border: 1px solid rgba(255,56,96,0.3); color: var(--red); }
+
+  /* ─── GAS LEAK CARD ───────────────────────────────────── */
+  .leak-card {
+    position: relative;
+  }
+
+  .leak-value-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
+  .leak-ppm {
+    font-size: 48px;
+    font-weight: 800;
+    line-height: 1;
+    font-family: var(--font-display);
+    transition: color 0.4s;
+  }
+
+  .leak-unit-col {
+    margin-bottom: 6px;
+  }
+
+  .leak-unit {
+    font-size: 13px;
+    font-family: var(--font-mono);
+    color: var(--text3);
+    letter-spacing: 1px;
+  }
+
+  .leak-bar-wrap {
+    background: var(--bg);
+    border-radius: 6px;
+    height: 8px;
+    overflow: hidden;
+    margin-bottom: 10px;
+    position: relative;
+  }
+
+  .leak-bar {
+    height: 100%;
+    border-radius: 6px;
+    transition: width 0.6s cubic-bezier(0.4,0,0.2,1), background 0.4s;
+    position: relative;
+  }
+
+  .leak-bar::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 0;
+    height: 100%;
+    width: 20px;
+    background: rgba(255,255,255,0.3);
+    border-radius: 3px;
+    filter: blur(4px);
+  }
+
+  .leak-severity {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .sev-badge {
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    font-family: var(--font-mono);
+    border: 1px solid;
+    opacity: 0.35;
+    transition: all 0.3s;
+  }
+
+  .sev-badge.active { opacity: 1; }
+  .sev-badge.safe { background: rgba(0,229,160,0.1); border-color: rgba(0,229,160,0.3); color: var(--green); }
+  .sev-badge.low-leak { background: rgba(0,212,255,0.1); border-color: rgba(0,212,255,0.3); color: var(--cyan); }
+  .sev-badge.medium-leak { background: rgba(255,214,102,0.1); border-color: rgba(255,214,102,0.3); color: var(--yellow); }
+  .sev-badge.high-leak { background: rgba(255,107,53,0.1); border-color: rgba(255,107,53,0.3); color: var(--orange); }
+  .sev-badge.critical-leak { background: rgba(255,56,96,0.1); border-color: rgba(255,56,96,0.3); color: var(--red); }
+
+  /* ─── RECOMMENDATIONS ─────────────────────────────────── */
+  .reco-card {
+    border-radius: 14px;
+    padding: 16px;
+    margin-bottom: 16px;
+    display: none;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .reco-card.show { display: block; }
+  .reco-card.safe-reco { background: rgba(0,229,160,0.06); border: 1px solid rgba(0,229,160,0.2); }
+  .reco-card.warn-reco { background: rgba(255,214,102,0.06); border: 1px solid rgba(255,214,102,0.25); }
+  .reco-card.danger-reco { background: rgba(255,107,53,0.08); border: 1px solid rgba(255,107,53,0.3); }
+  .reco-card.critical-reco { background: rgba(255,56,96,0.1); border: 1px solid rgba(255,56,96,0.35); }
+
+  .reco-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .reco-icon { font-size: 22px; }
+
+  .reco-title {
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  .reco-card.safe-reco .reco-title { color: var(--green); }
+  .reco-card.warn-reco .reco-title { color: var(--yellow); }
+  .reco-card.danger-reco .reco-title { color: var(--orange); }
+  .reco-card.critical-reco .reco-title { color: var(--red); }
+
+  .reco-steps {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .reco-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text2);
+    line-height: 1.5;
+  }
+
+  .step-num {
+    min-width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+    font-family: var(--font-mono);
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .safe-reco .step-num { background: rgba(0,229,160,0.15); color: var(--green); }
+  .warn-reco .step-num { background: rgba(255,214,102,0.15); color: var(--yellow); }
+  .danger-reco .step-num { background: rgba(255,107,53,0.15); color: var(--orange); }
+  .critical-reco .step-num { background: rgba(255,56,96,0.15); color: var(--red); }
+
+  /* ─── SENSOR STATS ────────────────────────────────────── */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .stat-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    height: 2px;
+    transition: opacity 0.3s;
+  }
+
+  .stat-card.s-cyan::after { background: linear-gradient(90deg, transparent, var(--cyan), transparent); }
+  .stat-card.s-orange::after { background: linear-gradient(90deg, transparent, var(--orange), transparent); }
+  .stat-card.s-green::after { background: linear-gradient(90deg, transparent, var(--green), transparent); }
+  .stat-card.s-yellow::after { background: linear-gradient(90deg, transparent, var(--yellow), transparent); }
+
+  .stat-value {
+    font-size: 28px;
+    font-weight: 800;
+    font-family: var(--font-display);
+    line-height: 1.2;
+  }
+
+  .stat-card.s-cyan .stat-value { color: var(--cyan); }
+  .stat-card.s-orange .stat-value { color: var(--orange); }
+  .stat-card.s-green .stat-value { color: var(--green); }
+  .stat-card.s-yellow .stat-value { color: var(--yellow); }
+
+  .stat-lbl {
+    font-size: 10px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 4px;
+  }
+
+  /* ─── CONNECTION SETUP ────────────────────────────────── */
+  .conn-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .form-row {
+    display: flex;
+    gap: 8px;
+  }
+
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    flex: 1;
+  }
+
+  .form-label {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-family: var(--font-mono);
+  }
+
+  .form-input {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    width: 100%;
+  }
+
+  .form-input:focus {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.08);
+  }
+
+  .btn {
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    border: none;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--cyan2), var(--cyan));
+    color: var(--bg);
+  }
+
+  .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .btn-danger {
+    background: linear-gradient(135deg, var(--orange2), var(--orange));
+    color: white;
+  }
+
+  .btn-ghost {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text2);
+  }
+
+  .btn-ghost:hover { background: var(--surface2); }
+
+  .btn-full { width: 100%; }
+
+  /* ─── MINI CHART ──────────────────────────────────────── */
+  .chart-wrap {
+    width: 100%;
+    height: 140px;
+    position: relative;
+    margin-top: 8px;
+  }
+
+  .chart-canvas {
+    width: 100%;
+    height: 100%;
+  }
+
+  .chart-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+  }
+
+  .chart-lbl {
+    font-size: 9px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+  }
+
+  /* ─── HISTORY LOG ─────────────────────────────────────── */
+  .log-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 320px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .log-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 14px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    transition: border-color 0.2s;
+  }
+
+  .log-item:hover { border-color: var(--surface2); }
+
+  .log-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+
+  .log-dot.safe { background: var(--green); }
+  .log-dot.warn { background: var(--yellow); }
+  .log-dot.danger { background: var(--orange); }
+  .log-dot.critical { background: var(--red); }
+  .log-dot.info { background: var(--cyan); }
+
+  .log-body { flex: 1; }
+  .log-title { font-size: 13px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .log-detail { font-size: 11px; color: var(--text3); font-family: var(--font-mono); }
+  .log-time { font-size: 10px; color: var(--text3); font-family: var(--font-mono); flex-shrink: 0; margin-top: 2px; }
+
+  /* ─── ANALYTICS ───────────────────────────────────────── */
+  .analytics-summary {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .asumm-card {
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+
+  .asumm-val {
+    font-size: 24px;
+    font-weight: 800;
+    color: var(--cyan);
+    font-family: var(--font-display);
+  }
+
+  .asumm-lbl {
+    font-size: 9px;
+    color: var(--text3);
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  /* ─── SETTINGS ────────────────────────────────────────── */
+  .settings-section {
+    margin-bottom: 20px;
+  }
+
+  .settings-title {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--text3);
+    font-family: var(--font-mono);
+    margin-bottom: 10px;
+    padding-left: 4px;
+  }
+
+  .settings-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 8px;
+  }
+
+  .settings-item-label { font-size: 14px; font-weight: 600; }
+  .settings-item-sub { font-size: 11px; color: var(--text3); margin-top: 2px; font-family: var(--font-mono); }
+
+  .toggle {
+    width: 44px;
+    height: 24px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+
+  .toggle::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 16px;
+    height: 16px;
+    background: var(--text3);
+    border-radius: 50%;
+    transition: all 0.3s;
+  }
+
+  .toggle.on { background: rgba(0,212,255,0.15); border-color: var(--cyan); }
+  .toggle.on::after { left: 23px; background: var(--cyan); }
+
+  .range-input {
+    width: 100%;
+    -webkit-appearance: none;
+    height: 4px;
+    background: var(--bg);
+    border-radius: 2px;
+    outline: none;
+    margin-top: 12px;
+  }
+
+  .range-input::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px;
+    height: 18px;
+    background: var(--cyan);
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 0 8px rgba(0,212,255,0.4);
+  }
+
+  .range-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+  }
+
+  .range-lbl { font-size: 10px; color: var(--text3); font-family: var(--font-mono); }
+
+  /* ─── SCROLLBAR ───────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* ─── SPINNER ─────────────────────────────────────────── */
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(0,212,255,0.2);
+    border-top-color: var(--cyan);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── TOAST ───────────────────────────────────────────── */
+  .toast-container {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: center;
+    pointer-events: none;
+  }
+
+  .toast {
+    padding: 10px 18px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    animation: toastIn 0.3s ease, toastOut 0.3s ease 2.5s forwards;
+    pointer-events: none;
+  }
+
+  .toast.success { background: rgba(0,229,160,0.15); border: 1px solid rgba(0,229,160,0.3); color: var(--green); }
+  .toast.error { background: rgba(255,56,96,0.15); border: 1px solid rgba(255,56,96,0.3); color: var(--red); }
+  .toast.info { background: rgba(0,212,255,0.12); border: 1px solid rgba(0,212,255,0.3); color: var(--cyan); }
+
+  @keyframes toastIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+  @keyframes toastOut { to { opacity:0; transform:translateY(-10px); } }
+
+  /* ─── DEMO MODE LABEL ─────────────────────────────────── */
+  .demo-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 8px;
+    background: rgba(255,214,102,0.1);
+    border: 1px solid rgba(255,214,102,0.2);
+    border-radius: 8px;
+    font-size: 9px;
+    font-family: var(--font-mono);
+    color: var(--yellow);
+    letter-spacing: 1px;
+    font-weight: 600;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* ─── RESPONSIVE ──────────────────────────────────────── */
+  @media (max-width: 380px) {
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .analytics-summary { grid-template-columns: 1fr 1fr 1fr; }
+    .gauge-val { font-size: 36px; }
+    .leak-ppm { font-size: 40px; }
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 16px 0;
+  }
+
+  .section-title {
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .no-events {
+    text-align: center;
+    padding: 30px;
+    color: var(--text3);
+    font-size: 13px;
+    font-family: var(--font-mono);
+  }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<header class="header">
+  <div class="header-top">
+    <div class="logo">
+      <div class="logo-icon">🔥</div>
+      <span class="logo-text">GasGuard</span>
+    </div>
+    <div class="header-status">
+      <div class="conn-badge disconnected" id="connBadge" onclick="openConnectionModal()">
+        <div class="conn-dot"></div>
+        <span id="connLabel">Not Connected</span>
+      </div>
+      <div class="notif-btn" onclick="requestNotifPermission()" title="Enable notifications">
+        🔔
+        <span class="badge" id="alertBadge">0</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ALERT BANNER -->
+<div class="alert-banner" id="alertBanner">
+  <div class="alert-banner-inner">
+    <span class="alert-icon" id="alertBannerIcon">⚠️</span>
+    <div class="alert-content">
+      <div class="alert-title" id="alertBannerTitle">Alert</div>
+      <div class="alert-msg" id="alertBannerMsg"></div>
+    </div>
+    <button class="alert-close" onclick="dismissAlert()">✕</button>
+  </div>
+</div>
+
+<!-- TABS -->
+<nav class="tabs">
+  <button class="tab active" onclick="switchTab('monitor', this)">Monitor</button>
+  <button class="tab" onclick="switchTab('leakage', this)">Leakage</button>
+  <button class="tab" onclick="switchTab('analytics', this)">Analytics</button>
+  <button class="tab" onclick="switchTab('history', this)">History</button>
+  <button class="tab" onclick="switchTab('settings', this)">Settings</button>
+</nav>
+
+<!-- MAIN -->
+<main class="main">
+
+  <!-- ─── MONITOR TAB ─────────────────────────────────── -->
+  <div class="tab-panel active" id="tab-monitor">
+
+    <!-- Gas Level Gauge -->
+    <div class="card">
+      <div class="card-label">🛢 Gas Level — DYP-L06 Sensor</div>
+      <div class="gauge-wrap">
+        <div class="gauge-svg-wrap">
+          <svg class="gauge-svg" viewBox="0 0 220 130" id="gaugeSVG">
+            <!-- Track -->
+            <path d="M 24 115 A 88 88 0 0 1 196 115" fill="none" stroke="#162040" stroke-width="14" stroke-linecap="round"/>
+            <!-- Fill arc (will be updated by JS) -->
+            <path id="gaugeArc" d="M 24 115 A 88 88 0 0 1 196 115" fill="none" stroke="#00d4ff" stroke-width="14" stroke-linecap="round" stroke-dasharray="0 276" style="transition: stroke-dasharray 0.8s cubic-bezier(0.4,0,0.2,1), stroke 0.5s;"/>
+            <!-- Tick marks -->
+            <g id="gaugeTicks"></g>
+          </svg>
+          <div class="gauge-center">
+            <div class="gauge-val" id="gaugeVal">--</div>
+            <div class="gauge-unit">PERCENT</div>
+          </div>
+        </div>
+        <div class="gauge-label">Remaining Gas in Cylinder</div>
+        <div class="gauge-status good" id="gaugeStatus">
+          <span id="gaugeStatusDot">●</span>
+          <span id="gaugeStatusTxt">Monitoring...</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="stats-grid">
+      <div class="stat-card s-cyan">
+        <div class="stat-value" id="distVal">--</div>
+        <div class="stat-lbl">Distance (mm)</div>
+      </div>
+      <div class="stat-card s-orange">
+        <div class="stat-value" id="tempVal">--</div>
+        <div class="stat-lbl">Temp (°C)</div>
+      </div>
+      <div class="stat-card s-green">
+        <div class="stat-value" id="lastSeen">--</div>
+        <div class="stat-lbl">Last Update</div>
+      </div>
+      <div class="stat-card s-yellow">
+        <div class="stat-value" id="uptime">00:00</div>
+        <div class="stat-lbl">Session Time</div>
+      </div>
+    </div>
+
+    <!-- Level Trend Chart -->
+    <div class="card">
+      <div class="card-label">📈 Gas Level Trend (Last 20 readings)</div>
+      <div class="chart-wrap">
+        <canvas class="chart-canvas" id="levelChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Connect Button -->
+    <button class="btn btn-primary btn-full" id="connectBtn" onclick="toggleConnection()">
+      <span id="connectBtnIcon">⚡</span>
+      <span id="connectBtnTxt">Connect to ESP32</span>
+    </button>
+
+  </div>
+
+  <!-- ─── LEAKAGE TAB ─────────────────────────────────── -->
+  <div class="tab-panel" id="tab-leakage">
+
+    <!-- MQ6 Reading -->
+    <div class="card leak-card">
+      <div class="card-label">💨 Gas Concentration — MQ-6 Sensor</div>
+      <div class="leak-value-row">
+        <div class="leak-ppm" id="leakPPM" style="color:var(--green)">0</div>
+        <div class="leak-unit-col">
+          <div class="leak-unit">PPM</div>
+        </div>
+      </div>
+
+      <div class="leak-bar-wrap">
+        <div class="leak-bar" id="leakBar" style="width:0%; background: var(--green);"></div>
+      </div>
+
+      <div class="leak-severity">
+        <span class="sev-badge safe active" id="sev-safe">Safe</span>
+        <span class="sev-badge low-leak" id="sev-low">Low</span>
+        <span class="sev-badge medium-leak" id="sev-medium">Medium</span>
+        <span class="sev-badge high-leak" id="sev-high">High</span>
+        <span class="sev-badge critical-leak" id="sev-critical">Critical</span>
+      </div>
+    </div>
+
+    <!-- Recommendations -->
+    <div class="section-title">🛡 Safety Recommendations</div>
+
+    <div class="reco-card safe-reco show" id="reco-safe">
+      <div class="reco-header">
+        <span class="reco-icon">✅</span>
+        <span class="reco-title">System Normal — No Action Needed</span>
+      </div>
+      <ul class="reco-steps">
+        <li class="reco-step"><span class="step-num">1</span>Gas concentration is within safe limits.</li>
+        <li class="reco-step"><span class="step-num">2</span>Continue normal monitoring. Ensure good ventilation in the room.</li>
+        <li class="reco-step"><span class="step-num">3</span>Check sensor calibration periodically for accuracy.</li>
+      </ul>
+    </div>
+
+    <div class="reco-card warn-reco" id="reco-low">
+      <div class="reco-header">
+        <span class="reco-icon">⚠️</span>
+        <span class="reco-title">Low Level Leak Detected</span>
+      </div>
+      <ul class="reco-steps">
+        <li class="reco-step"><span class="step-num">1</span>A minor gas trace detected. Open windows to ventilate the area.</li>
+        <li class="reco-step"><span class="step-num">2</span>Inspect the gas cylinder valve and hose connections for loose fittings.</li>
+        <li class="reco-step"><span class="step-num">3</span>Monitor readings closely. If PPM increases, escalate to higher protocol.</li>
+        <li class="reco-step"><span class="step-num">4</span>Avoid using open flames until readings return to safe levels.</li>
+      </ul>
+    </div>
+
+    <div class="reco-card warn-reco" id="reco-medium">
+      <div class="reco-header">
+        <span class="reco-icon">🚨</span>
+        <span class="reco-title">Moderate Gas Leak — Act Now</span>
+      </div>
+      <ul class="reco-steps">
+        <li class="reco-step"><span class="step-num">1</span>Immediately close the gas cylinder valve.</li>
+        <li class="reco-step"><span class="step-num">2</span>Open all doors and windows to ventilate. Do NOT use fans (electric sparks).</li>
+        <li class="reco-step"><span class="step-num">3</span>Turn off all electrical switches at the main board. Do NOT use light switches.</li>
+        <li class="reco-step"><span class="step-num">4</span>Evacuate all persons from the room. Call your gas supplier.</li>
+        <li class="reco-step"><span class="step-num">5</span>Do NOT re-enter until gas readings drop to safe levels.</li>
+      </ul>
+    </div>
+
+    <div class="reco-card danger-reco" id="reco-high">
+      <div class="reco-header">
+        <span class="reco-icon">🔥</span>
+        <span class="reco-title">High Gas Concentration — Evacuate!</span>
+      </div>
+      <ul class="reco-steps">
+        <li class="reco-step"><span class="step-num">1</span>EVACUATE the building immediately. Do not waste time.</li>
+        <li class="reco-step"><span class="step-num">2</span>Do NOT press any light switches, use phones, or create sparks indoors.</li>
+        <li class="reco-step"><span class="step-num">3</span>Close the main gas valve if it is safe to do so on your way out.</li>
+        <li class="reco-step"><span class="step-num">4</span>Call emergency services (fire brigade) from outside the building.</li>
+        <li class="reco-step"><span class="step-num">5</span>Alert neighbors in adjacent premises.</li>
+        <li class="reco-step"><span class="step-num">6</span>Do NOT re-enter under any circumstances until cleared by authorities.</li>
+      </ul>
+    </div>
+
+    <div class="reco-card critical-reco" id="reco-critical">
+      <div class="reco-header">
+        <span class="reco-icon">💀</span>
+        <span class="reco-title">CRITICAL — EXPLOSION RISK</span>
+      </div>
+      <ul class="reco-steps">
+        <li class="reco-step"><span class="step-num">1</span>LEAVE IMMEDIATELY. Do not stop for belongings.</li>
+        <li class="reco-step"><span class="step-num">2</span>Do NOT use elevator. Use emergency stairs.</li>
+        <li class="reco-step"><span class="step-num">3</span>Close doors but do not lock them (rescuers need access).</li>
+        <li class="reco-step"><span class="step-num">4</span>Call 999 / fire services immediately from a safe distance (50+ meters).</li>
+        <li class="reco-step"><span class="step-num">5</span>Stay low if there is smoke present when evacuating.</li>
+        <li class="reco-step"><span class="step-num">6</span>Gather at a safe muster point away from the building.</li>
+        <li class="reco-step"><span class="step-num">7</span>Do NOT return under ANY circumstances without official clearance.</li>
+      </ul>
+    </div>
+
+    <!-- Leak Chart -->
+    <div class="card" style="margin-top:16px;">
+      <div class="card-label">📊 Gas Concentration Trend</div>
+      <div class="chart-wrap">
+        <canvas class="chart-canvas" id="leakChart"></canvas>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── ANALYTICS TAB ───────────────────────────────── -->
+  <div class="tab-panel" id="tab-analytics">
+
+    <div class="analytics-summary" id="analyticsSummary">
+      <div class="asumm-card">
+        <div class="asumm-val" id="an-sessions">0</div>
+        <div class="asumm-lbl">Sessions</div>
+      </div>
+      <div class="asumm-card">
+        <div class="asumm-val" id="an-leaks">0</div>
+        <div class="asumm-lbl">Leaks</div>
+      </div>
+      <div class="asumm-card">
+        <div class="asumm-val" id="an-alerts">0</div>
+        <div class="asumm-lbl">Alerts</div>
+      </div>
+    </div>
+
+    <!-- Usage Chart -->
+    <div class="card">
+      <div class="card-label">🛢 Gas Level History (Last 7 Days)</div>
+      <div class="chart-wrap" style="height:160px;">
+        <canvas id="historyChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Leak Frequency -->
+    <div class="card">
+      <div class="card-label">💨 Leak Events by Severity</div>
+      <div class="chart-wrap" style="height:140px;">
+        <canvas id="leakSeverityChart"></canvas>
+      </div>
+    </div>
+
+    <!-- Usage Stats -->
+    <div class="card">
+      <div class="card-label">📋 Usage Statistics</div>
+      <div id="usageStats">
+        <div class="no-events">No data yet. Connect your device to start logging.</div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ─── HISTORY TAB ─────────────────────────────────── -->
+  <div class="tab-panel" id="tab-history">
+    <div class="section-title">📋 Event Log</div>
+    <div class="log-list" id="logList">
+      <div class="no-events">No events recorded yet. Connect your device to start logging.</div>
+    </div>
+    <div style="margin-top:12px;">
+      <button class="btn btn-ghost btn-full" onclick="clearLog()" style="font-size:12px;">🗑 Clear Event Log</button>
+    </div>
+  </div>
+
+  <!-- ─── SETTINGS TAB ─────────────────────────────────── -->
+  <div class="tab-panel" id="tab-settings">
+
+    <div class="settings-section">
+      <div class="settings-title">⚡ ESP32 Connection</div>
+
+      <!-- Live status card -->
+      <div id="connStatusCard" style="background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin-bottom:12px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <span style="font-size:12px;font-weight:700;color:var(--text2);">Connection Status</span>
+          <span id="connModeTag" style="font-size:10px;font-family:var(--font-mono);padding:3px 8px;border-radius:8px;background:var(--surface);color:var(--text3);">OFFLINE</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);">Protocol<br><span id="statusProtocol" style="color:var(--text2);font-size:12px;">—</span></div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);">RSSI<br><span id="statusRSSI" style="color:var(--text2);font-size:12px;">—</span></div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);">Target<br><span id="statusTarget" style="color:var(--text2);font-size:12px;">—</span></div>
+          <div style="font-size:11px;color:var(--text3);font-family:var(--font-mono);">Parse Errors<br><span id="statusParseErr" style="color:var(--text2);font-size:12px;">0</span></div>
+        </div>
+      </div>
+
+      <div class="card conn-form" style="margin-bottom:0;">
+        <div class="form-group">
+          <label class="form-label">ESP32 IP Address</label>
+          <input class="form-input" id="esp32IP" type="text" placeholder="e.g. 192.168.1.100" value="192.168.1.100"/>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">HTTP Port</label>
+            <input class="form-input" id="esp32Port" type="number" placeholder="80" value="80"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">WebSocket Port</label>
+            <input class="form-input" id="esp32WsPort" type="number" placeholder="81" value="81"/>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">HTTP Endpoint Path</label>
+            <input class="form-input" id="esp32Path" type="text" placeholder="/sensor" value="/sensor"/>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Poll Interval (s)</label>
+            <input class="form-input" id="pollInterval" type="number" placeholder="2" value="2" min="1" max="60"/>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="saveConnectionSettings()">💾 Save & Reconnect</button>
+      </div>
+    </div>
+
+    <div class="settings-section" style="margin-top:16px;">
+      <div class="settings-title">🔔 Notifications</div>
+
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">Push Notifications</div>
+          <div class="settings-item-sub">Browser push alerts</div>
+        </div>
+        <div class="toggle" id="notifToggle" onclick="toggleSetting('notifications', this)"></div>
+      </div>
+
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">Gas Leak Alerts</div>
+          <div class="settings-item-sub">Alert on any leak detection</div>
+        </div>
+        <div class="toggle on" id="leakAlertToggle" onclick="toggleSetting('leakAlerts', this)"></div>
+      </div>
+
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">Low Gas Alerts</div>
+          <div class="settings-item-sub">Alert when gas level drops below threshold</div>
+        </div>
+        <div class="toggle on" id="lowGasToggle" onclick="toggleSetting('lowGasAlerts', this)"></div>
+      </div>
+
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">Alert Sound</div>
+          <div class="settings-item-sub">Play alarm sound on critical alerts</div>
+        </div>
+        <div class="toggle on" id="soundToggle" onclick="toggleSetting('sound', this)"></div>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">⚙️ Thresholds</div>
+
+      <div class="card">
+        <div class="form-group">
+          <label class="form-label">Low Gas Alert Threshold (%)</label>
+          <input type="range" class="range-input" id="lowGasThreshold" min="5" max="30" value="15" oninput="document.getElementById('lowGasVal').innerText = this.value + '%'"/>
+          <div class="range-row">
+            <span class="range-lbl">5%</span>
+            <span class="range-lbl" id="lowGasVal">15%</span>
+            <span class="range-lbl">30%</span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="form-group">
+          <label class="form-label">Cylinder Height (mm) — Empty</label>
+          <input class="form-input" id="emptyHeight" type="number" placeholder="300" value="300"/>
+        </div>
+        <div class="form-group" style="margin-top:10px;">
+          <label class="form-label">Cylinder Height (mm) — Full</label>
+          <input class="form-input" id="fullHeight" type="number" placeholder="50" value="50"/>
+        </div>
+        <button class="btn btn-ghost btn-full" style="margin-top:12px;" onclick="saveThresholds()">💾 Save Thresholds</button>
+      </div>
+    </div>
+
+    <div class="settings-section">
+      <div class="settings-title">🧪 Demo Mode</div>
+      <div class="settings-item">
+        <div>
+          <div class="settings-item-label">Simulate Sensor Data</div>
+          <div class="settings-item-sub">Generates realistic test readings</div>
+        </div>
+        <div class="toggle on" id="demoToggle" onclick="toggleSetting('demo', this)"></div>
+      </div>
+    </div>
+
+    <div style="text-align:center; padding:12px 0 4px;">
+      <div style="font-size:10px; color:var(--text3); font-family:var(--font-mono);">GasGuard v1.0.0 • ESP32 + DYP-L06 + MQ-6</div>
+      <div style="font-size:10px; color:var(--text3); font-family:var(--font-mono); margin-top:4px;">Real-time LPG Monitoring System</div>
+    </div>
+
+  </div>
+
+</main>
+
+<!-- TOAST CONTAINER -->
+<div class="toast-container" id="toastContainer"></div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+// GASGUARD — MAIN APPLICATION LOGIC
+// ═══════════════════════════════════════════════════════════
+
+// ─── STATE ─────────────────────────────────────────────────
+const state = {
+  connected: false,
+  connecting: false,
+  demoMode: true,
+  gasLevel: null,        // 0-100 percent
+  distance: null,        // mm from sensor to gas surface
+  gasPPM: null,          // MQ6 reading
+  temperature: null,
+  lastUpdate: null,
+  sessionStart: Date.now(),
+  pollTimer: null,
+  demoTimer: null,
+  ws: null,               // WebSocket instance
+  wsReconnectTimer: null, // reconnect backoff timer
+  wsReconnectDelay: 1000, // current backoff ms
+  wsConnected: false,
+  httpFallbackActive: false,
+  connMode: 'ws',         // 'ws' | 'http' | 'demo'
+  signalStrength: null,   // rssi from esp32
+  parseErrors: 0,
+
+  // Historical data arrays (last 20 readings)
+  levelHistory: [],
+  ppmHistory: [],
+  timeLabels: [],
+
+  // Analytics
+  totalSessions: 0,
+  totalLeaks: 0,
+  totalAlerts: 0,
+  leakEvents: { low: 0, medium: 0, high: 0, critical: 0 },
+  sevenDayLevels: [],
+  lastLeakState: 'safe',
+  eventLog: [],
+
+  // Settings
+  settings: {
+    notifications: false,
+    leakAlerts: true,
+    lowGasAlerts: true,
+    sound: true,
+    demo: true
+  },
+
+  // Thresholds
+  lowGasThreshold: 15,
+  emptyHeight: 300,
+  fullHeight: 50,
+
+  // Connection
+  esp32IP: '192.168.1.100',
+  esp32Port: 80,
+  esp32WsPort: 81,
+  esp32Path: '/sensor',
+  pollInterval: 2
+};
+
+// Load persisted state
+function loadState() {
+  try {
+    const saved = localStorage.getItem('gasguard_state');
+    if (saved) {
+      const s = JSON.parse(saved);
+      state.settings = { ...state.settings, ...s.settings };
+      state.totalSessions = s.totalSessions || 0;
+      state.totalLeaks = s.totalLeaks || 0;
+      state.totalAlerts = s.totalAlerts || 0;
+      state.leakEvents = s.leakEvents || state.leakEvents;
+      state.sevenDayLevels = s.sevenDayLevels || [];
+      state.eventLog = s.eventLog || [];
+      state.lowGasThreshold = s.lowGasThreshold || 15;
+      state.emptyHeight = s.emptyHeight || 300;
+      state.fullHeight = s.fullHeight || 50;
+      state.esp32IP = s.esp32IP || '192.168.1.100';
+      state.esp32Port = s.esp32Port || 80;
+      state.esp32WsPort = s.esp32WsPort || 81;
+      state.esp32Path = s.esp32Path || '/sensor';
+      state.pollInterval = s.pollInterval || 2;
+    }
+  } catch(e) {}
+}
+
+function saveState() {
+  try {
+    const toSave = {
+      settings: state.settings,
+      totalSessions: state.totalSessions,
+      totalLeaks: state.totalLeaks,
+      totalAlerts: state.totalAlerts,
+      leakEvents: state.leakEvents,
+      sevenDayLevels: state.sevenDayLevels,
+      eventLog: state.eventLog.slice(-100),
+      lowGasThreshold: state.lowGasThreshold,
+      emptyHeight: state.emptyHeight,
+      fullHeight: state.fullHeight,
+      esp32IP: state.esp32IP,
+      esp32Port: state.esp32Port,
+      esp32WsPort: state.esp32WsPort,
+      esp32Path: state.esp32Path,
+      pollInterval: state.pollInterval
+    };
+    localStorage.setItem('gasguard_state', JSON.stringify(toSave));
+  } catch(e) {}
+}
+
+// ─── CANVAS CHARTS ─────────────────────────────────────────
+function drawLineChart(canvasId, data, color, label, unit, min, max) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth * devicePixelRatio;
+  const H = canvas.offsetHeight * devicePixelRatio;
+  canvas.width = W;
+  canvas.height = H;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const cW = canvas.offsetWidth;
+  const cH = canvas.offsetHeight;
+
+  ctx.clearRect(0, 0, cW, cH);
+
+  if (data.length < 2) {
+    ctx.fillStyle = '#4a5878';
+    ctx.font = `11px 'JetBrains Mono', monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('Collecting data...', cW/2, cH/2);
+    return;
+  }
+
+  const pad = { t: 8, r: 8, b: 20, l: 36 };
+  const plotW = cW - pad.l - pad.r;
+  const plotH = cH - pad.t - pad.b;
+
+  const dataMin = Math.min(...data);
+  const dataMax = Math.max(...data);
+  const vMin = min !== undefined ? min : Math.max(0, dataMin - (dataMax - dataMin) * 0.2);
+  const vMax = max !== undefined ? max : dataMax + (dataMax - dataMin) * 0.2 + 1;
+
+  const xStep = plotW / (data.length - 1);
+  const yScale = plotH / (vMax - vMin || 1);
+
+  const pts = data.map((v, i) => ({
+    x: pad.l + i * xStep,
+    y: pad.t + plotH - (v - vMin) * yScale
+  }));
+
+  // Grid lines
+  ctx.strokeStyle = '#1f3060';
+  ctx.lineWidth = 0.5;
+  for (let i = 0; i <= 4; i++) {
+    const y = pad.t + (plotH / 4) * i;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(cW - pad.r, y);
+    ctx.stroke();
+    const val = vMax - (vMax - vMin) / 4 * i;
+    ctx.fillStyle = '#4a5878';
+    ctx.font = `9px 'JetBrains Mono'`;
+    ctx.textAlign = 'right';
+    ctx.fillText(Math.round(val), pad.l - 4, y + 3);
+  }
+
+  // Gradient fill
+  const grad = ctx.createLinearGradient(0, pad.t, 0, pad.t + plotH);
+  grad.addColorStop(0, color + '40');
+  grad.addColorStop(1, color + '00');
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pad.t + plotH);
+  pts.forEach(p => ctx.lineTo(p.x, p.y));
+  ctx.lineTo(pts[pts.length-1].x, pad.t + plotH);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.lineJoin = 'round';
+  pts.forEach((p, i) => i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y));
+  ctx.stroke();
+
+  // Last point dot
+  const lp = pts[pts.length-1];
+  ctx.beginPath();
+  ctx.arc(lp.x, lp.y, 4, 0, Math.PI * 2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(lp.x, lp.y, 7, 0, Math.PI * 2);
+  ctx.fillStyle = color + '30';
+  ctx.fill();
+}
+
+function drawBarChart(canvasId, labels, values, colors) {
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth * devicePixelRatio;
+  const H = canvas.offsetHeight * devicePixelRatio;
+  canvas.width = W;
+  canvas.height = H;
+  ctx.scale(devicePixelRatio, devicePixelRatio);
+  const cW = canvas.offsetWidth;
+  const cH = canvas.offsetHeight;
+
+  ctx.clearRect(0, 0, cW, cH);
+
+  if (!values || values.every(v => v === 0)) {
+    ctx.fillStyle = '#4a5878';
+    ctx.font = `11px 'JetBrains Mono'`;
+    ctx.textAlign = 'center';
+    ctx.fillText('No data yet', cW/2, cH/2);
+    return;
+  }
+
+  const pad = { t: 10, r: 10, b: 30, l: 36 };
+  const plotW = cW - pad.l - pad.r;
+  const plotH = cH - pad.t - pad.b;
+  const maxVal = Math.max(...values, 1);
+  const barW = (plotW / labels.length) * 0.55;
+  const gap = (plotW / labels.length);
+
+  for (let i = 0; i <= 3; i++) {
+    const y = pad.t + (plotH / 3) * i;
+    ctx.strokeStyle = '#1f3060';
+    ctx.lineWidth = 0.5;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y);
+    ctx.lineTo(cW - pad.r, y);
+    ctx.stroke();
+    ctx.fillStyle = '#4a5878';
+    ctx.font = `9px 'JetBrains Mono'`;
+    ctx.textAlign = 'right';
+    const v = Math.round(maxVal - (maxVal / 3) * i);
+    ctx.fillText(v, pad.l - 4, y + 3);
+  }
+
+  labels.forEach((lbl, i) => {
+    const x = pad.l + i * gap + (gap - barW) / 2;
+    const bh = (values[i] / maxVal) * plotH;
+    const by = pad.t + plotH - bh;
+
+    const grad = ctx.createLinearGradient(0, by, 0, by + bh);
+    grad.addColorStop(0, colors[i]);
+    grad.addColorStop(1, colors[i] + '60');
+
+    ctx.beginPath();
+    ctx.roundRect(x, by, barW, bh, [3, 3, 0, 0]);
+    ctx.fillStyle = grad;
+    ctx.fill();
+
+    ctx.fillStyle = '#4a5878';
+    ctx.font = `9px 'JetBrains Mono'`;
+    ctx.textAlign = 'center';
+    ctx.fillText(lbl, x + barW/2, cH - 8);
+  });
+}
+
+// ─── GAUGE ─────────────────────────────────────────────────
+function updateGauge(pct) {
+  const totalLen = 276;
+  const dashLen = (pct / 100) * totalLen;
+  const arc = document.getElementById('gaugeArc');
+
+  let color;
+  if (pct > 50) color = '#00d4ff';
+  else if (pct > 25) color = '#00d4ff';
+  else if (pct > 15) color = '#ffd666';
+  else color = '#ff3860';
+
+  arc.style.strokeDasharray = `${dashLen} ${totalLen}`;
+  arc.style.stroke = color;
+
+  document.getElementById('gaugeVal').textContent = Math.round(pct);
+  document.getElementById('gaugeVal').style.color = color;
+
+  const statusEl = document.getElementById('gaugeStatus');
+  const txtEl = document.getElementById('gaugeStatusTxt');
+
+  if (pct > 50) {
+    statusEl.className = 'gauge-status full';
+    txtEl.textContent = 'Adequate Gas';
+  } else if (pct > 25) {
+    statusEl.className = 'gauge-status good';
+    txtEl.textContent = 'Good Level';
+  } else if (pct > state.lowGasThreshold) {
+    statusEl.className = 'gauge-status low';
+    txtEl.textContent = 'Getting Low';
+  } else {
+    statusEl.className = 'gauge-status critical';
+    txtEl.textContent = 'REFILL NEEDED';
+  }
+}
+
+// ─── LEAK DETECTION LOGIC ──────────────────────────────────
+const LEAK_THRESHOLDS = {
+  safe: { max: 100, label: 'safe', color: '#00e5a0' },
+  low: { max: 300, label: 'low', color: '#00d4ff' },
+  medium: { max: 600, label: 'medium', color: '#ffd666' },
+  high: { max: 1000, label: 'high', color: '#ff6b35' },
+  critical: { max: Infinity, label: 'critical', color: '#ff3860' }
+};
+
+function getLeakSeverity(ppm) {
+  if (ppm <= 100) return 'safe';
+  if (ppm <= 300) return 'low';
+  if (ppm <= 600) return 'medium';
+  if (ppm <= 1000) return 'high';
+  return 'critical';
+}
+
+function updateLeakDisplay(ppm) {
+  document.getElementById('leakPPM').textContent = Math.round(ppm);
+
+  const severity = getLeakSeverity(ppm);
+  const maxPPM = 1500;
+  const pct = Math.min((ppm / maxPPM) * 100, 100);
+
+  const colors = {
+    safe: '#00e5a0', low: '#00d4ff',
+    medium: '#ffd666', high: '#ff6b35', critical: '#ff3860'
+  };
+
+  document.getElementById('leakPPM').style.color = colors[severity];
+  document.getElementById('leakBar').style.width = pct + '%';
+  document.getElementById('leakBar').style.background = colors[severity];
+
+  // Update severity badges
+  ['safe', 'low-leak', 'medium-leak', 'high-leak', 'critical-leak'].forEach(s => {
+    const id = 'sev-' + s.split('-')[0];
+    const el = document.getElementById(id) || document.getElementById('sev-' + s);
+    if (el) el.classList.remove('active');
+  });
+
+  const sevIdMap = { safe: 'sev-safe', low: 'sev-low', medium: 'sev-medium', high: 'sev-high', critical: 'sev-critical' };
+  const el = document.getElementById(sevIdMap[severity]);
+  if (el) el.classList.add('active');
+
+  // Update recommendations
+  ['reco-safe', 'reco-low', 'reco-medium', 'reco-high', 'reco-critical'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) { el.classList.remove('show'); }
+  });
+
+  const recoMap = { safe: 'reco-safe', low: 'reco-low', medium: 'reco-medium', high: 'reco-high', critical: 'reco-critical' };
+  const recoEl = document.getElementById(recoMap[severity]);
+  if (recoEl) recoEl.classList.add('show');
+
+  // Alert banner
+  if (severity !== 'safe' && state.settings.leakAlerts) {
+    const msgs = {
+      low: `Low gas trace detected at ${Math.round(ppm)} PPM. Ventilate the area and check connections.`,
+      medium: `Moderate leak at ${Math.round(ppm)} PPM. Close valve and evacuate the room immediately.`,
+      high: `HIGH concentration ${Math.round(ppm)} PPM! Evacuate building. Call emergency services.`,
+      critical: `CRITICAL EXPLOSION RISK at ${Math.round(ppm)} PPM! EVACUATE NOW!`
+    };
+    const levels = { low: 'warn', medium: 'danger', high: 'danger', critical: 'critical' };
+    const icons = { low: '⚠️', medium: '🚨', high: '🔥', critical: '💀' };
+    const titles = { low: 'Low Leak Detected', medium: 'Moderate Leak Detected', high: '⚡ HIGH Gas Level!', critical: '🆘 CRITICAL GAS LEAK!' };
+
+    showAlertBanner(levels[severity], icons[severity], titles[severity], msgs[severity]);
+  } else if (severity === 'safe') {
+    dismissAlert();
+  }
+
+  // Track new leak events
+  if (severity !== 'safe' && state.lastLeakState === 'safe') {
+    state.totalLeaks++;
+    state.leakEvents[severity === 'low' ? 'low' : severity === 'medium' ? 'medium' : severity === 'high' ? 'high' : 'critical']++;
+    logEvent('danger', `Gas Leak Detected`, `${Math.round(ppm)} PPM — ${severity.toUpperCase()} severity`);
+    triggerNotification('⚠️ Gas Leak Detected', `${Math.round(ppm)} PPM detected. Severity: ${severity.toUpperCase()}`, severity === 'critical');
+    state.totalAlerts++;
+  }
+
+  state.lastLeakState = severity;
+}
+
+// ─── ALERT BANNER ──────────────────────────────────────────
+let alertBadgeCount = 0;
+
+function showAlertBanner(level, icon, title, msg) {
+  const banner = document.getElementById('alertBanner');
+  banner.className = `alert-banner show ${level}`;
+  document.getElementById('alertBannerIcon').textContent = icon;
+  document.getElementById('alertBannerTitle').textContent = title;
+  document.getElementById('alertBannerMsg').textContent = msg;
+  alertBadgeCount++;
+  const badge = document.getElementById('alertBadge');
+  badge.textContent = alertBadgeCount;
+  badge.classList.add('show');
+}
+
+function dismissAlert() {
+  document.getElementById('alertBanner').classList.remove('show');
+}
+
+// ─── NOTIFICATIONS ─────────────────────────────────────────
+async function requestNotifPermission() {
+  if (!('Notification' in window)) {
+    showToast('Notifications not supported in this browser', 'error');
+    return;
+  }
+
+  if (Notification.permission === 'granted') {
+    state.settings.notifications = true;
+    document.getElementById('notifToggle').classList.add('on');
+    showToast('Notifications already enabled ✓', 'success');
+    return;
+  }
+
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    state.settings.notifications = true;
+    document.getElementById('notifToggle').classList.add('on');
+    showToast('Notifications enabled ✓', 'success');
+    saveState();
+  } else {
+    showToast('Notification permission denied', 'error');
+  }
+}
+
+function triggerNotification(title, body, urgent = false) {
+  if (!state.settings.notifications) return;
+  if (Notification.permission !== 'granted') return;
+
+  try {
+    const n = new Notification(title, {
+      body,
+      icon: '/icon-192.png',
+      tag: urgent ? 'gasguard-critical' : 'gasguard-alert',
+      requireInteraction: urgent,
+      vibrate: urgent ? [500, 200, 500, 200, 500] : [200, 100, 200]
+    });
+
+    if (!urgent) setTimeout(() => n.close(), 6000);
+  } catch(e) {
+    // Service worker based notification
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.ready.then(reg => {
+        reg.showNotification(title, { body, tag: urgent ? 'critical' : 'alert' });
+      });
+    }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+// CONNECTION ENGINE — WebSocket Primary + HTTP REST Fallback
+// ═══════════════════════════════════════════════════════════
+//
+//  Flow:
+//  1. connect() → try WebSocket first (ws://IP:WS_PORT)
+//  2. If WS fails after 4s timeout → fall back to HTTP polling
+//  3. HTTP polling: GET http://IP:PORT/sensor every N seconds
+//  4. Auto-reconnect on WS drop with exponential backoff (1s→2s→4s→8s→max 30s)
+//  5. WS heartbeat ping every 10s to detect silent disconnects
+//
+//  ESP32 WebSocket: ws://192.168.1.100:81
+//  ESP32 HTTP REST: http://192.168.1.100:80/sensor
+//
+//  Expected JSON (both WS messages and HTTP responses):
+//  { "distance": 125, "gas_ppm": 48.5, "temperature": 28.3, "rssi": -62 }
+
+// ─── UI UPDATE ─────────────────────────────────────────────
+function updateConnUI(status) {
+  const badge = document.getElementById('connBadge');
+  const label = document.getElementById('connLabel');
+  const btn = document.getElementById('connectBtn');
+  const btnTxt = document.getElementById('connectBtnTxt');
+  const btnIcon = document.getElementById('connectBtnIcon');
+
+  badge.className = 'conn-badge ' + status;
+
+  if (status === 'connected') {
+    const modeTag = state.demoMode ? '⚡ Demo'
+      : state.httpFallbackActive ? '🔄 HTTP'
+      : '🔌 WS';
+    label.textContent = state.demoMode ? 'Demo Mode' : `${modeTag} ${state.esp32IP}`;
+    btn.className = 'btn btn-danger btn-full';
+    btnTxt.textContent = 'Disconnect';
+    btnIcon.textContent = '⏹';
+  } else if (status === 'connecting') {
+    label.textContent = 'Connecting...';
+    btnTxt.textContent = 'Connecting...';
+    btnIcon.innerHTML = '<div class="spinner"></div>';
+  } else {
+    label.textContent = 'Not Connected';
+    btn.className = 'btn btn-primary btn-full';
+    btnTxt.textContent = 'Connect to ESP32';
+    btnIcon.textContent = '⚡';
+  }
+}
+
+async function toggleConnection() {
+  if (state.connected || state.connecting) {
+    disconnect();
+  } else {
+    connect();
+  }
+}
+
+function openConnectionModal() {
+  if (!state.connected) {
+    const tabs = document.querySelectorAll('.tab');
+    switchTab('settings', tabs[tabs.length - 1]);
+    showToast('Configure connection in Settings', 'info');
+  }
+}
+
+// ─── MAIN CONNECT ENTRY ────────────────────────────────────
+async function connect() {
+  if (state.connecting) return;
+  state.connecting = true;
+  state.httpFallbackActive = false;
+  updateConnUI('connecting');
+
+  // Demo mode — skip real connection
+  if (state.demoMode) {
+    await sleep(900);
+    state.connected = true;
+    state.connecting = false;
+    state.connMode = 'demo';
+    state.totalSessions++;
+    updateConnUI('connected');
+    showToast('Demo Mode — simulating DYP-L06 + MQ-6', 'success');
+    logEvent('info', 'Demo Session Started', 'Simulated ESP32 data active');
+    startDemoSimulation();
+    return;
+  }
+
+  // Real device — try WebSocket first
+  state.connMode = 'ws';
+  connectWebSocket();
+}
+
+// ─── WEBSOCKET CONNECTION ──────────────────────────────────
+let wsConnectTimeout = null;
+let wsPingTimer = null;
+let wsPongTimer = null;
+
+function connectWebSocket() {
+  // Clean up any existing socket
+  if (state.ws) {
+    state.ws.onopen = state.ws.onclose = state.ws.onerror = state.ws.onmessage = null;
+    try { state.ws.close(); } catch(e) {}
+    state.ws = null;
+  }
+
+  const wsUrl = `ws://${state.esp32IP}:${state.esp32WsPort}`;
+  logEvent('info', 'WebSocket Connecting', wsUrl);
+
+  let wsHandshakeDone = false;
+
+  // 4-second timeout to establish connection — if not, fall back to HTTP
+  wsConnectTimeout = setTimeout(() => {
+    if (!wsHandshakeDone) {
+      logEvent('warn', 'WebSocket Timeout', 'Falling back to HTTP polling');
+      showToast('WS timeout — switching to HTTP polling', 'info');
+      if (state.ws) {
+        state.ws.onopen = state.ws.onclose = state.ws.onerror = state.ws.onmessage = null;
+        try { state.ws.close(); } catch(e) {}
+        state.ws = null;
+      }
+      startHttpFallback();
+    }
+  }, 4000);
+
+  try {
+    state.ws = new WebSocket(wsUrl);
+  } catch(e) {
+    clearTimeout(wsConnectTimeout);
+    logEvent('warn', 'WebSocket Error', e.message);
+    startHttpFallback();
+    return;
+  }
+
+  // ── WebSocket opened ──
+  state.ws.onopen = () => {
+    wsHandshakeDone = true;
+    clearTimeout(wsConnectTimeout);
+    state.wsReconnectDelay = 1000; // reset backoff
+    state.wsConnected = true;
+    state.connected = true;
+    state.connecting = false;
+    state.httpFallbackActive = false;
+    state.connMode = 'ws';
+    state.totalSessions++;
+    updateConnUI('connected');
+    showToast(`WebSocket connected → ${state.esp32IP}:${state.esp32WsPort}`, 'success');
+    logEvent('info', 'WebSocket Connected', `ws://${state.esp32IP}:${state.esp32WsPort}`);
+
+    // Start heartbeat ping every 10 seconds
+    startWsPing();
+  };
+
+  // ── Message received ──
+  state.ws.onmessage = (event) => {
+    // Clear pong timeout if this is a pong or any data (ESP32 is alive)
+    clearTimeout(wsPongTimer);
+
+    try {
+      const data = JSON.parse(event.data);
+      // Ignore pure pong messages, only process sensor data
+      if (data.pong) return;
+      processESP32Data(data);
+    } catch(e) {
+      state.parseErrors++;
+      console.warn('WS parse error:', e, '| Raw:', event.data);
+    }
+  };
+
+  // ── WebSocket error ──
+  state.ws.onerror = (err) => {
+    console.warn('WS error:', err);
+    // onerror always followed by onclose, handle there
+  };
+
+  // ── WebSocket closed ──
+  state.ws.onclose = (event) => {
+    clearTimeout(wsConnectTimeout);
+    clearInterval(wsPingTimer);
+    clearTimeout(wsPongTimer);
+    state.wsConnected = false;
+
+    if (!state.connected && !state.connecting) return; // intentional disconnect
+
+    // Was connected, now dropped — attempt WS reconnect with backoff
+    if (wsHandshakeDone && state.connected) {
+      updateConnUI('connecting');
+      showToast(`WS dropped (code ${event.code}) — reconnecting in ${state.wsReconnectDelay/1000}s...`, 'error');
+      logEvent('warn', 'WebSocket Disconnected', `Code: ${event.code}. Reconnecting in ${state.wsReconnectDelay/1000}s`);
+
+      state.wsReconnectTimer = setTimeout(() => {
+        if (state.connected || state.connecting) {
+          state.wsReconnectDelay = Math.min(state.wsReconnectDelay * 2, 30000);
+          connectWebSocket();
+        }
+      }, state.wsReconnectDelay);
+    } else if (!wsHandshakeDone) {
+      // Never connected — fall back to HTTP
+      startHttpFallback();
+    }
+  };
+}
+
+// ── WebSocket ping/pong heartbeat ──
+function startWsPing() {
+  clearInterval(wsPingTimer);
+  wsPingTimer = setInterval(() => {
+    if (!state.ws || state.ws.readyState !== WebSocket.OPEN) return;
+    try {
+      state.ws.send(JSON.stringify({ ping: 1 }));
+      // If no response within 5s, consider connection dead
+      wsPongTimer = setTimeout(() => {
+        console.warn('WS pong timeout — connection appears dead');
+        try { state.ws.close(4001, 'pong timeout'); } catch(e) {}
+      }, 5000);
+    } catch(e) {}
+  }, 10000);
+}
+
+// ─── HTTP FALLBACK (polling) ───────────────────────────────
+function startHttpFallback() {
+  clearInterval(state.pollTimer);
+  state.httpFallbackActive = true;
+  state.connMode = 'http';
+
+  // First attempt
+  pollESP32().then(ok => {
+    if (ok) {
+      state.connected = true;
+      state.connecting = false;
+      state.totalSessions++;
+      updateConnUI('connected');
+      showToast(`HTTP polling → ${state.esp32IP}:${state.esp32Port}${state.esp32Path}`, 'success');
+      logEvent('info', 'HTTP Fallback Active', `Polling every ${state.pollInterval}s`);
+      // Start polling interval
+      state.pollTimer = setInterval(pollESP32, state.pollInterval * 1000);
+    } else {
+      state.connecting = false;
+      state.connected = false;
+      updateConnUI('disconnected');
+      showToast('Could not reach ESP32 via WebSocket or HTTP', 'error');
+      logEvent('danger', 'Connection Failed', `Tried WS:${state.esp32WsPort} and HTTP:${state.esp32Port}`);
+    }
+  });
+}
+
+async function pollESP32() {
+  try {
+    const url = `http://${state.esp32IP}:${state.esp32Port}${state.esp32Path}`;
+    const resp = await fetch(url, { signal: AbortSignal.timeout(4000) });
+    if (!resp.ok) throw new Error('HTTP ' + resp.status);
+    const data = await resp.json();
+    processESP32Data(data);
+    return true;
+  } catch(e) {
+    if (state.connected && state.httpFallbackActive) {
+      console.warn('HTTP poll failed:', e.message);
+      // Allow 3 consecutive failures before disconnecting
+      state._httpFailCount = (state._httpFailCount || 0) + 1;
+      if (state._httpFailCount >= 3) {
+        state._httpFailCount = 0;
+        disconnect();
+        showToast('ESP32 unreachable after 3 attempts. Disconnected.', 'error');
+      } else {
+        showToast(`Poll failed (${state._httpFailCount}/3): ${e.message}`, 'error');
+      }
+    }
+    return false;
+  }
+}
+
+// ─── DISCONNECT ────────────────────────────────────────────
+function disconnect() {
+  // Stop all timers
+  clearInterval(state.pollTimer);
+  clearInterval(state.demoTimer);
+  clearInterval(wsPingTimer);
+  clearTimeout(wsPongTimer);
+  clearTimeout(wsConnectTimeout);
+  clearTimeout(state.wsReconnectTimer);
+
+  // Close WebSocket cleanly
+  if (state.ws) {
+    state.ws.onopen = state.ws.onclose = state.ws.onerror = state.ws.onmessage = null;
+    try { state.ws.close(1000, 'User disconnected'); } catch(e) {}
+    state.ws = null;
+  }
+
+  const wasConnected = state.connected;
+  state.connected = false;
+  state.connecting = false;
+  state.wsConnected = false;
+  state.httpFallbackActive = false;
+  state._httpFailCount = 0;
+
+  updateConnUI('disconnected');
+  if (wasConnected) {
+    showToast('Disconnected', 'info');
+    logEvent('info', 'Session Ended', `Duration: ${formatUptime(Date.now() - state.sessionStart)}`);
+  }
+  saveState();
+}
+
+// ─── ESP32 DATA PROCESSING ─────────────────────────────────
+// Expected JSON from ESP32 (WebSocket or HTTP):
+// { "distance": 120, "gas_ppm": 45.2, "temperature": 28.5, "rssi": -62 }
+//
+// Field aliases accepted:
+//   distance: "distance" | "dist"
+//   gas_ppm:  "gas_ppm" | "ppm" | "mq6" | "gas"
+//   temperature: "temperature" | "temp"
+//   rssi: "rssi" | "wifi_rssi"
+function processESP32Data(data) {
+  const distance    = data.distance    ?? data.dist                    ?? null;
+  const gasPPM      = data.gas_ppm     ?? data.ppm  ?? data.mq6 ?? data.gas ?? null;
+  const temperature = data.temperature ?? data.temp                    ?? null;
+  const rssi        = data.rssi        ?? data.wifi_rssi               ?? null;
+
+  // ── DYP-L06: distance → gas level % ──
+  if (distance !== null) {
+    const range = state.emptyHeight - state.fullHeight;
+    const gasLevel = Math.max(0, Math.min(100,
+      ((state.emptyHeight - distance) / range) * 100
+    ));
+
+    state.distance = Math.round(distance);
+    state.gasLevel = Math.round(gasLevel);
+
+    updateGauge(state.gasLevel);
+    document.getElementById('distVal').textContent = state.distance;
+
+    // Low gas alert (fire once on crossing threshold)
+    if (state.gasLevel <= state.lowGasThreshold && state.settings.lowGasAlerts) {
+      const prevLevel = state.levelHistory[state.levelHistory.length - 1];
+      if (prevLevel === undefined || prevLevel > state.lowGasThreshold) {
+        triggerNotification('⛽ Low Gas Level', `Gas remaining: ${state.gasLevel}%. Please refill soon.`);
+        showAlertBanner('warn', '⛽', 'Low Gas Warning', `Gas at ${state.gasLevel}% — below threshold of ${state.lowGasThreshold}%. Order a refill.`);
+        logEvent('warn', 'Low Gas Alert', `Level dropped to ${state.gasLevel}%`);
+        state.totalAlerts++;
+      }
+    }
+
+    state.levelHistory.push(state.gasLevel);
+    if (state.levelHistory.length > 20) state.levelHistory.shift();
+  }
+
+  // ── MQ-6: gas concentration ──
+  if (gasPPM !== null) {
+    state.gasPPM = Math.max(0, Math.round(gasPPM));
+    updateLeakDisplay(state.gasPPM);
+
+    state.ppmHistory.push(state.gasPPM);
+    if (state.ppmHistory.length > 20) state.ppmHistory.shift();
+  }
+
+  // ── Temperature ──
+  if (temperature !== null) {
+    state.temperature = parseFloat(temperature).toFixed(1);
+    document.getElementById('tempVal').textContent = state.temperature;
+  }
+
+  // ── RSSI (WiFi signal strength) ──
+  if (rssi !== null) {
+    state.signalStrength = rssi;
+  }
+
+  state.lastUpdate = Date.now();
+  document.getElementById('lastSeen').textContent = 'now';
+
+  // Reset HTTP fail counter on successful data
+  state._httpFailCount = 0;
+
+  // Update status panel in settings
+  updateStatusPanel();
+
+  // Redraw charts
+  drawLineChart('levelChart', state.levelHistory, '#00d4ff', 'Gas Level', '%', 0, 100);
+  drawLineChart('leakChart', state.ppmHistory, '#ff6b35', 'PPM', 'ppm', 0, null);
+  updateAnalytics();
+}
+
+function updateStatusPanel() {
+  const modeTag = document.getElementById('connModeTag');
+  const proto = document.getElementById('statusProtocol');
+  const rssiEl = document.getElementById('statusRSSI');
+  const target = document.getElementById('statusTarget');
+  const parseErr = document.getElementById('statusParseErr');
+  if (!modeTag) return;
+
+  if (state.connected) {
+    if (state.demoMode) {
+      modeTag.textContent = '⚡ DEMO';
+      modeTag.style.background = 'rgba(255,214,102,0.15)';
+      modeTag.style.color = '#ffd666';
+      proto.textContent = 'Simulated';
+      target.textContent = 'Local Demo';
+    } else if (state.httpFallbackActive) {
+      modeTag.textContent = '🔄 HTTP';
+      modeTag.style.background = 'rgba(255,107,53,0.12)';
+      modeTag.style.color = '#ff6b35';
+      proto.textContent = `HTTP REST (port ${state.esp32Port})`;
+      target.textContent = `${state.esp32IP}${state.esp32Path}`;
+    } else {
+      modeTag.textContent = '🔌 WS LIVE';
+      modeTag.style.background = 'rgba(0,229,160,0.12)';
+      modeTag.style.color = '#00e5a0';
+      proto.textContent = `WebSocket (port ${state.esp32WsPort})`;
+      target.textContent = `ws://${state.esp32IP}:${state.esp32WsPort}`;
+    }
+
+    const rssiVal = state.signalStrength;
+    rssiEl.textContent = rssiVal !== null
+      ? `${rssiVal} dBm ${rssiVal > -60 ? '📶' : rssiVal > -75 ? '📶' : '⚠️'}`
+      : '—';
+  } else {
+    modeTag.textContent = 'OFFLINE';
+    modeTag.style.background = 'var(--surface)';
+    modeTag.style.color = 'var(--text3)';
+    proto.textContent = '—';
+    target.textContent = '—';
+    rssiEl.textContent = '—';
+  }
+
+  parseErr.textContent = state.parseErrors;
+}
+
+// ─── DEMO SIMULATION ───────────────────────────────────────
+let demoGasLevel = 72;
+let demoPPM = 35;
+let demoTemp = 27.5;
+let demoDirection = -1;
+let demoPPMSpike = false;
+let demoPPMTick = 0;
+
+function startDemoSimulation() {
+  demoGasLevel = 72;
+  demoPPM = 35;
+
+  state.demoTimer = setInterval(() => {
+    // Gas level slowly decreases
+    demoGasLevel += (Math.random() * 0.3 - 0.25);
+    demoGasLevel = Math.max(0, Math.min(100, demoGasLevel));
+
+    // PPM: occasional spike simulation
+    demoPPMTick++;
+    if (demoPPMTick > 60 && Math.random() < 0.015) {
+      demoPPMSpike = true;
+      demoPPMTick = 0;
+    }
+
+    if (demoPPMSpike) {
+      demoPPM += Math.random() * 40;
+      if (demoPPM > 750 + Math.random() * 400) demoPPMSpike = false;
+    } else {
+      demoPPM += (Math.random() * 6 - 3.5);
+      demoPPM = Math.max(10, Math.min(demoPPMSpike ? 1200 : 90, demoPPM));
+    }
+
+    if (!demoPPMSpike && demoPPM > 90) demoPPM -= 5;
+
+    demoTemp += (Math.random() * 0.4 - 0.2);
+    demoTemp = Math.max(20, Math.min(40, demoTemp));
+
+    // Convert gasLevel to distance
+    const range = state.emptyHeight - state.fullHeight;
+    const dist = state.emptyHeight - (demoGasLevel / 100) * range;
+
+    processESP32Data({
+      distance: dist,
+      gas_ppm: Math.max(0, demoPPM),
+      temperature: demoTemp
+    });
+  }, state.pollInterval * 1000);
+}
+
+// ─── UPTIME TIMER ───────────────────────────────────────────
+function formatUptime(ms) {
+  const s = Math.floor(ms / 1000);
+  const m = Math.floor(s / 60);
+  const h = Math.floor(m / 60);
+  return `${String(h).padStart(2,'0')}:${String(m%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+}
+
+setInterval(() => {
+  if (state.connected) {
+    document.getElementById('uptime').textContent =
+      formatUptime(Date.now() - state.sessionStart).substring(0, 5);
+  }
+  if (state.lastUpdate) {
+    const secs = Math.round((Date.now() - state.lastUpdate) / 1000);
+    document.getElementById('lastSeen').textContent =
+      secs < 5 ? 'now' : secs < 60 ? `${secs}s` : `${Math.floor(secs/60)}m`;
+  }
+}, 1000);
+
+// ─── ANALYTICS ─────────────────────────────────────────────
+function updateAnalytics() {
+  document.getElementById('an-sessions').textContent = state.totalSessions;
+  document.getElementById('an-leaks').textContent = state.totalLeaks;
+  document.getElementById('an-alerts').textContent = state.totalAlerts;
+
+  // Level history for 7 days (use last N readings as proxy)
+  const levelData = state.levelHistory.length >= 7
+    ? state.levelHistory.slice(-7)
+    : [...Array(7 - state.levelHistory.length).fill(null), ...state.levelHistory];
+
+  // Build 7-day labels
+  const dayLabels = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    dayLabels.push(d.toLocaleDateString('en', { weekday: 'short' }));
+  }
+
+  const filledData = levelData.map(v => v === null ? 0 : v);
+  drawBarChart('historyChart', dayLabels, filledData, Array(7).fill('#00d4ff'));
+
+  // Leak severity chart
+  const { low, medium, high, critical } = state.leakEvents;
+  drawBarChart('leakSeverityChart',
+    ['Low', 'Medium', 'High', 'Critical'],
+    [low, medium, high, critical],
+    ['#00d4ff', '#ffd666', '#ff6b35', '#ff3860']
+  );
+
+  // Usage stats
+  const statsEl = document.getElementById('usageStats');
+  if (state.totalSessions > 0) {
+    statsEl.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        ${statRow('Total Monitoring Sessions', state.totalSessions)}
+        ${statRow('Total Leak Events Detected', state.totalLeaks)}
+        ${statRow('Total Alerts Triggered', state.totalAlerts)}
+        ${statRow('Low Severity Leaks', state.leakEvents.low)}
+        ${statRow('Medium Severity Leaks', state.leakEvents.medium)}
+        ${statRow('High Severity Leaks', state.leakEvents.high)}
+        ${statRow('Critical Leaks', state.leakEvents.critical, '#ff3860')}
+        ${statRow('Current Gas Level', state.gasLevel !== null ? state.gasLevel + '%' : 'N/A')}
+      </div>
+    `;
+  }
+}
+
+function statRow(label, value, color = '#e8f0ff') {
+  return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
+    <span style="font-size:13px;color:var(--text2);">${label}</span>
+    <span style="font-size:14px;font-weight:700;color:${color};font-family:var(--font-mono);">${value}</span>
+  </div>`;
+}
+
+// ─── EVENT LOG ─────────────────────────────────────────────
+function logEvent(type, title, detail) {
+  const event = {
+    type, title, detail,
+    time: new Date().toLocaleTimeString(),
+    date: new Date().toLocaleDateString()
+  };
+  state.eventLog.unshift(event);
+  if (state.eventLog.length > 100) state.eventLog.pop();
+  renderLog();
+  saveState();
+}
+
+function renderLog() {
+  const list = document.getElementById('logList');
+  if (state.eventLog.length === 0) {
+    list.innerHTML = '<div class="no-events">No events recorded yet.</div>';
+    return;
+  }
+  list.innerHTML = state.eventLog.slice(0, 50).map(e => `
+    <div class="log-item">
+      <div class="log-dot ${e.type}"></div>
+      <div class="log-body">
+        <div class="log-title">${e.title}</div>
+        <div class="log-detail">${e.detail}</div>
+      </div>
+      <div class="log-time">${e.time}<br>${e.date}</div>
+    </div>
+  `).join('');
+}
+
+function clearLog() {
+  state.eventLog = [];
+  state.totalLeaks = 0;
+  state.totalAlerts = 0;
+  state.leakEvents = { low: 0, medium: 0, high: 0, critical: 0 };
+  renderLog();
+  updateAnalytics();
+  saveState();
+  showToast('Event log cleared', 'info');
+}
+
+// ─── SETTINGS ──────────────────────────────────────────────
+function toggleSetting(key, el) {
+  if (key === 'notifications') {
+    if (!state.settings.notifications) {
+      requestNotifPermission();
+    } else {
+      state.settings.notifications = false;
+      el.classList.remove('on');
+      showToast('Notifications disabled', 'info');
+    }
+    return;
+  }
+
+  const isOn = el.classList.toggle('on');
+
+  if (key === 'demo') {
+    state.demoMode = isOn;
+    if (state.connected) {
+      disconnect();
+      setTimeout(() => connect(), 500);
+    }
+    showToast(isOn ? 'Demo mode ON' : 'Demo mode OFF — Connect to real ESP32', 'info');
+    return;
+  }
+
+  state.settings[key] = isOn;
+  saveState();
+}
+
+function saveConnectionSettings() {
+  state.esp32IP = document.getElementById('esp32IP').value.trim();
+  state.esp32Port = parseInt(document.getElementById('esp32Port').value) || 80;
+  state.esp32WsPort = parseInt(document.getElementById('esp32WsPort').value) || 81;
+  state.esp32Path = document.getElementById('esp32Path').value.trim() || '/sensor';
+  state.pollInterval = Math.max(1, parseInt(document.getElementById('pollInterval').value) || 2);
+
+  if (state.connected || state.connecting) disconnect();
+  saveState();
+  showToast('Settings saved ✓', 'success');
+
+  setTimeout(() => connect(), 600);
+}
+
+function saveThresholds() {
+  state.lowGasThreshold = parseInt(document.getElementById('lowGasThreshold').value) || 15;
+  state.emptyHeight = parseInt(document.getElementById('emptyHeight').value) || 300;
+  state.fullHeight = parseInt(document.getElementById('fullHeight').value) || 50;
+  saveState();
+  showToast('Thresholds saved ✓', 'success');
+}
+
+function initSettingsUI() {
+  document.getElementById('esp32IP').value = state.esp32IP;
+  document.getElementById('esp32Port').value = state.esp32Port;
+  document.getElementById('esp32WsPort').value = state.esp32WsPort;
+  document.getElementById('esp32Path').value = state.esp32Path;
+  document.getElementById('pollInterval').value = state.pollInterval;
+  document.getElementById('lowGasThreshold').value = state.lowGasThreshold;
+  document.getElementById('lowGasVal').textContent = state.lowGasThreshold + '%';
+  document.getElementById('emptyHeight').value = state.emptyHeight;
+  document.getElementById('fullHeight').value = state.fullHeight;
+
+  if (state.settings.notifications) document.getElementById('notifToggle').classList.add('on');
+  if (!state.settings.leakAlerts) document.getElementById('leakAlertToggle').classList.remove('on');
+  if (!state.settings.lowGasAlerts) document.getElementById('lowGasToggle').classList.remove('on');
+  if (!state.settings.sound) document.getElementById('soundToggle').classList.remove('on');
+  if (!state.demoMode) document.getElementById('demoToggle').classList.remove('on');
+}
+
+// ─── TABS ───────────────────────────────────────────────────
+function switchTab(id, el) {
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  if (el) el.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+
+  // Re-draw charts on tab switch
+  if (id === 'monitor') {
+    setTimeout(() => drawLineChart('levelChart', state.levelHistory, '#00d4ff', 'Level', '%', 0, 100), 50);
+  }
+  if (id === 'leakage') {
+    setTimeout(() => drawLineChart('leakChart', state.ppmHistory, '#ff6b35', 'PPM', 'ppm'), 50);
+  }
+  if (id === 'analytics') {
+    setTimeout(() => updateAnalytics(), 50);
+  }
+}
+
+// ─── TOAST ─────────────────────────────────────────────────
+function showToast(msg, type = 'info') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = msg;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+// ─── UTILS ─────────────────────────────────────────────────
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+// ─── SERVICE WORKER ─────────────────────────────────────────
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js')
+    .then(reg => console.log('SW registered:', reg.scope))
+    .catch(err => console.warn('SW failed:', err));
+}
+
+// ─── INIT ───────────────────────────────────────────────────
+function init() {
+  loadState();
+  renderLog();
+  updateAnalytics();
+  initSettingsUI();
+
+  // Init gauge display
+  updateGauge(0);
+
+  // Check URL params
+  const params = new URLSearchParams(location.search);
+  if (params.get('tab')) {
+    const tabBtns = document.querySelectorAll('.tab');
+    const tabs = ['monitor', 'leakage', 'analytics', 'history', 'settings'];
+    const idx = tabs.indexOf(params.get('tab'));
+    if (idx >= 0) switchTab(tabs[idx], tabBtns[idx]);
+  }
+
+  // Auto-connect in demo mode
+  if (state.demoMode) {
+    setTimeout(() => connect(), 800);
+  }
+
+  // Handle visibility change (reconnect on focus)
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !state.connected && state.demoMode) {
+      connect();
+    }
+  });
+}
+
+window.addEventListener('load', init);
+window.addEventListener('resize', () => {
+  drawLineChart('levelChart', state.levelHistory, '#00d4ff', 'Level', '%', 0, 100);
+  drawLineChart('leakChart', state.ppmHistory, '#ff6b35', 'PPM', 'ppm');
+  updateAnalytics();
+});
+</script>
+</body>
+</html>
